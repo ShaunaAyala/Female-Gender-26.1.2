@@ -1,0 +1,77 @@
+plugins {
+	id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+version = "fabric-${project.mod_version}+${project.minecraft_version}"
+group = project.maven_group
+
+base {
+	archivesName = project.archives_base_name
+}
+
+repositories {
+	maven { url = "https://pkgs.dev.azure.com/djtheredstoner/DevAuth/_packaging/public/maven/v1" }
+	maven { url = "https://maven.terraformersmc.com/" }
+	maven { url = "https://maven.parchmentmc.org/" }
+}
+
+loom {
+	accessWidenerPath = file("src/main/resources/wildfire_gender.accesswidener")
+
+	decompilers {
+		named("vineflower") {
+			options.put("mark-corresponding-synthetics", "1")
+		}
+	}
+}
+
+dependencies {
+	// To change the versions see the gradle.properties file
+	minecraft "com.mojang:minecraft:${project.minecraft_version}"
+
+	implementation "net.fabricmc:fabric-loader:${project.loader_version}"
+
+	// Fabric API (full bundle — covers networking, key-binding, lifecycle, command, rendering, resource-loader, registry-sync)
+	implementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_api_version}"
+
+	// Allow logging into an actual Minecraft account in a dev env
+	// See https://github.com/DJtheRedstoner/DevAuth
+	runtimeOnly "me.djtheredstoner:DevAuth-fabric:1.2.1"
+	// Mojang removed their dependency on Apache HTTP, which breaks DevAuth; re-import as dev dep.
+	runtimeOnly "org.apache.httpcomponents:httpclient:4.5.14"
+	runtimeOnly "org.apache.httpcomponents:httpcore:4.4.16"
+
+	// If you want to load Mod Menu in a development environment, change this to implementation
+	compileOnly("com.terraformersmc:modmenu:${project.modmenu_version}")
+}
+
+processResources {
+	inputs.property "version", project.mod_version
+	inputs.property "minecraft_version", project.minecraft_version
+	inputs.property "minecraft_dependency", project.minecraft_dependency
+
+	filesMatching("fabric.mod.json") {
+		expand "version": project.mod_version,
+				"minecraft_version": project.minecraft_version,
+				"minecraft_dependency": project.minecraft_dependency
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	// Minecraft 26.1 requires Java 25.
+	it.options.release = 25
+}
+
+java {
+	toolchain {
+		languageVersion = JavaLanguageVersion.of(25)
+	}
+	sourceCompatibility = JavaVersion.VERSION_25
+	targetCompatibility = JavaVersion.VERSION_25
+}
+
+jar {
+	from("LICENSE") {
+		rename { "${it}_${project.property("archives_base_name")}" }
+	}
+}
